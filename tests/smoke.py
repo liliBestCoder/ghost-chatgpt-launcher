@@ -83,6 +83,7 @@ def ui_test(url):
         failures = []
         page.on("pageerror", lambda exc: failures.append(str(exc)))
         page.goto(url)
+        assert page.locator("img.brand").evaluate("el => el.complete && el.naturalWidth > 0")
         expect(page.locator(".row")).to_have_count(2)
         page.locator("#add").click()
         page.locator("#name").fill("账号 三")
