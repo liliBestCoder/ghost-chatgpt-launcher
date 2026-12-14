@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:#f6f8f9;--paper:#fff;--ink:#172e33;--mute:#62737b;--line:#dbe3e5;--brand:#087b66;--tint:#ddf5ec;--warn:#b33a36;--shadow:0 2px 4px #18393805}
+@media(prefers-color-scheme:dark){:root{--bg:#15191e;--paper:#1e242a;--ink:#edf3f3;--mute:#a0b0b9;--line:#354047;--brand:#58d6b5;--tint:#163e36;--warn:#ff998b;--shadow:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(16px,4vw,40px)}
+header,.tools,footer,.identity,.actions,.row,.tools>div{display:flex;align-items:center;gap:10px}
+header{gap:14px}.brand{width:46px;height:46px;background:#087c69;color:white;display:grid;place-items:center;border-radius:15px;flex:none}.brand svg{width:34px}
+.heading,.info{min-width:0;flex:1}h1,h2,p{margin:0}h1{font-size:21px;line-height:1.4;letter-spacing:-.45px}h2{font-size:16px}
+p,small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}#summary{margin-top:2px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 13px}
+button{cursor:pointer;font-size:13px;font-weight:550;white-space:nowrap;transition:border-color .15s}
+button:hover:enabled{border-color:var(--brand);color:var(--brand)}button:disabled{opacity:.5;cursor:default}
+button.primary{background:#087b66;border-color:#087b66;color:white}button.primary:hover:enabled{background:#066553;color:white}
+button.danger,button.danger:hover:enabled{color:var(--warn)}button:focus-visible,summary:focus-visible,input:focus,select:focus{outline:2px solid var(--brand);outline-offset:2px}
+details{margin-top:18px;border-bottom:1px solid var(--line);padding-bottom:16px;color:var(--mute);font-size:12px}
+summary{cursor:pointer;overflow-wrap:anywhere}details p{margin-top:7px;font:12px/1.65 Consolas,monospace}
+.tools{justify-content:space-between;margin:22px 0 14px}.tools button{padding:6px 12px}
+#notice:empty,#form-error:empty{display:none}#notice,#form-error{color:var(--brand);font-size:13px;margin:12px 0;overflow-wrap:anywhere}#notice.error,#form-error{color:var(--warn)}
+#list{display:grid;gap:10px}.row,#empty{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.row{padding:16px;justify-content:space-between;gap:18px}.identity{flex:1;min-width:0;gap:14px}
+.avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--brand);font-weight:700;font-size:16px;flex:none}
+.info strong{font-size:15px;overflow-wrap:anywhere}.info p{margin-top:4px;font-size:12px}.badge{font-size:11px;display:inline-flex;align-items:center;gap:5px;margin-left:9px;vertical-align:2px;color:var(--mute);white-space:nowrap}
+.badge:before{content:"";height:6px;width:6px;background:currentColor;border-radius:50%}.badge.live{color:var(--brand)}
+.actions{gap:7px;flex-wrap:wrap}.actions button{padding:6px 12px}.actions .quiet{color:var(--mute);background:transparent;border-color:transparent;padding:6px}
+#empty{text-align:center;padding:48px 16px}#empty p{margin:8px 0 22px}.stack{width:68px;height:55px;margin:0 auto 22px;position:relative}
+.stack i{position:absolute;left:11px;top:4px;border:1.5px solid var(--brand);width:46px;height:48px;border-radius:11px;background:var(--tint);color:var(--brand);font:26px/46px "Segoe UI";transform:rotate(-17deg) translateX(-8px);opacity:.4}
+.stack i:nth-child(2){transform:rotate(17deg) translateX(8px)}.stack i:last-child{transform:none;opacity:1}
+dialog{padding:24px;width:min(430px,94%);border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 15px 60px #0002}
+dialog::backdrop{background:#0b1a2366}dialog h2{font-size:19px;margin-bottom:15px}label{display:block;font-size:13px;font-weight:600;margin:14px 0}input,select{display:block;margin-top:6px;width:100%;font-size:14px;padding:10px;font-weight:400}
+footer{justify-content:flex-end;margin-top:22px}.dir{font-size:13px;background:var(--bg);border-radius:10px;padding:12px}.dir p{font:13px/1.55 Consolas,monospace;margin:5px 0;color:var(--ink)}.dir small{font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:640px){.row{align-items:stretch;flex-direction:column;gap:12px}.actions{justify-content:flex-end}.brand{width:38px;height:38px;border-radius:12px}.brand svg{width:28px}header{gap:10px}h1{font-size:18px}header button{padding:8px}#summary{font-size:12px}}
+@media(max-width:370px){.brand{display:none}.tools>div{gap:5px}.tools button{padding:6px 8px}}

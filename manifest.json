@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "id": "com.ghostproxifier.chatgpt-launcher",
+  "version": "1.0.0",
+  "name": {
+    "zh": "ChatGPT 多开器",
+    "en": "ChatGPT Multi-Launcher"
+  },
+  "description": {
+    "zh": "自动定位本机 ChatGPT，为各实例分配独立数据目录和 CODEX_HOME，支持选择上游、单独启停和批量启动。",
+    "en": "Find ChatGPT on this PC, create isolated profiles with independent routing and start them individually or together."
+  },
+  "author": {
+    "name": "liliBestCoder",
+    "url": "https://github.com/liliBestCoder"
+  },
+  "category": "productivity",
+  "entry": "chatgpt-launcher.exe",
+  "runtime": {
+    "kind": "none"
+  },
+  "ui": {
+    "embedded": true
+  },
+  "permissions": [
+    "ghost.target.v1",
+    "ghost.upstream.v1",
+    "ghost.egress.v1"
+  ],
+  "homepage": "https://github.com/liliBestCoder/ghost-chatgpt-launcher",
+  "icon": "icon.png"
+}
