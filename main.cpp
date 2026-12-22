@@ -230,8 +230,24 @@ fs::path Roaming() {
     return n && n < std::size(buf) ? LocalPath(WCharToString(buf)) : fs::path{};
 }
 
+// The packaged ChatGPT app redirects %APPDATA% writes into
+// %LOCALAPPDATA%\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Roaming. That deep path makes
+// Skydive's task database (<profile>\skydive\tasks\com.openai.skydive.<64 hex>\<64 hex>\primary.sqlite3)
+// longer than MAX_PATH (260), so the database can never be created and Skydive reports
+// "Couldn't load saved tasks" / voice stays unavailable. Keep new profiles under %USERPROFILE%.
+fs::path ProfileBase() {
+    wchar_t buf[32768];
+    DWORD n = GetEnvironmentVariableW(L"USERPROFILE", buf, static_cast<DWORD>(std::size(buf)));
+    if (n && n < std::size(buf)) {
+        const auto path = LocalPath(WCharToString(buf));
+        if (!path.empty())
+            return path;
+    }
+    return Roaming();
+}
+
 std::string NextDirectory(const json &profiles) {
-    const auto base = Roaming();
+    const auto base = ProfileBase();
     if (base.empty())
         return {};
     // Reserve directories of saved instances even before their first launch.

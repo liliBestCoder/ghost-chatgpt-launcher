@@ -18,7 +18,7 @@ GhostProxifier 的 Windows x64 插件，使用 C++17 编写。多个实例共享
 
 - 通过 Windows 应用包注册信息查找 `OpenAI.Codex_2p2nqsd0c76g0` 下最新可用的 `app\ChatGPT.exe`。找不到时检查本机常用安装目录，最后允许手动填写完整路径。
 - 插件不读取 `targets.json`，不申请借用卡片的权限，也不复制已有账号数据。面板通过 Ghost 的自有目标接口管理插件创建的实例。
-- 从 `%APPDATA%\Codex-Account2` 起选择空闲编号，跳过磁盘已存在的路径和插件已分配的目录。例如 2、3、4 都存在时，新实例使用 5。其他手工配置但尚未生成目录的卡片不会被检测到。
+- 从 `%USERPROFILE%\Codex-Account2` 起选择空闲编号，跳过磁盘已存在的路径和插件已分配的目录。例如 2、3、4 都存在时，新实例使用 5。其他手工配置但尚未生成目录的卡片不会被检测到。目录放在 `%USERPROFILE%` 而不是 `%APPDATA%`：打包版 ChatGPT 会把 `%APPDATA%` 重定向到 `%LOCALAPPDATA%\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Roaming`，路径变长后 Skydive 的任务库（`<CODEX_HOME>\skydive\tasks\...\primary.sqlite3`）会超过 260 字符而无法创建，导致“Couldn't load saved tasks”和语音不可用。
 - 每个实例将 `--user-data-dir` 参数和 `CODEX_HOME` 环境变量设置为同一绝对路径。启动前检查两者是否一致，以及是否和其他自有实例重复。
 - Ghost 的更新接口不允许修改已保存的程序路径。应用换版后若旧路径失效，先检查 Ghost 是否已更新路径。保留原有实例和数据，避免误删。
 - 申请 `ghost.target.v1`、`ghost.upstream.v1`、`ghost.egress.v1`，分别用于管理自有目标、列出节点和使用已授权的上游。启动由 Ghost 审批。
