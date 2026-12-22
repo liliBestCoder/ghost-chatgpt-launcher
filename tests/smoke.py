@@ -166,7 +166,7 @@ def main():
         hello=dict(v=1,pluginId=release["id"],pluginDir=str(dest),token=TOKEN,
                    apiBase="http://127.0.0.1:"+str(server.server_port),stopEvent=event_name)
         proc=subprocess.Popen([str(dest/"chatgpt-launcher.exe")], stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-            env={**os.environ,"GHOST_PLUGIN_ID":release["id"],"APPDATA":str(data)})
+            env={**os.environ,"GHOST_PLUGIN_ID":release["id"],"APPDATA":str(data),"USERPROFILE":str(data)})
         try:
             proc.stdin.write(json.dumps(hello).encode()+b"\n")
             proc.stdin.flush()
