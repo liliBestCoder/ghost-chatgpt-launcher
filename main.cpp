@@ -22,6 +22,7 @@ namespace fs = std::filesystem;
 
 constexpr std::string_view kOriginPrefix = "http://127.0.0.1:";
 constexpr std::string_view kDataDirFlag = "--user-data-dir=";
+constexpr auto kPackageFamily = L"OpenAI.Codex_2p2nqsd0c76g0";
 
 json Error(const std::string &code) { return {{"status", "error"}, {"error", code}}; }
 
@@ -165,13 +166,12 @@ bool IsChatGPT(const fs::path &path) { return EqualPath(path.filename(), L"ChatG
 
 fs::path RegisteredApp() {
     UINT32 count = 0, chars = 0;
-    constexpr auto family = L"OpenAI.Codex_2p2nqsd0c76g0";
-    if (GetPackagesByPackageFamily(family, &count, nullptr, &chars, nullptr) != ERROR_INSUFFICIENT_BUFFER ||
+    if (GetPackagesByPackageFamily(kPackageFamily, &count, nullptr, &chars, nullptr) != ERROR_INSUFFICIENT_BUFFER ||
         !count || count > 128 || chars > 65536)
         return {};
     std::vector<PWSTR> names(count);
     std::vector<wchar_t> buffer(chars);
-    if (GetPackagesByPackageFamily(family, &count, names.data(), &chars, buffer.data()) != ERROR_SUCCESS)
+    if (GetPackagesByPackageFamily(kPackageFamily, &count, names.data(), &chars, buffer.data()) != ERROR_SUCCESS)
         return {};
     fs::path best;
     UINT64 version = 0;
@@ -224,10 +224,66 @@ fs::path FindChatGPT() {
     return {};
 }
 
-fs::path Roaming() {
+fs::path EnvironmentPath(const wchar_t *name) {
     wchar_t buf[32768];
-    DWORD n = GetEnvironmentVariableW(L"APPDATA", buf, static_cast<DWORD>(std::size(buf)));
+    DWORD n = GetEnvironmentVariableW(name, buf, static_cast<DWORD>(std::size(buf)));
     return n && n < std::size(buf) ? LocalPath(WCharToString(buf)) : fs::path{};
+}
+
+// Inspect the spelling Ghost will launch, not its canonical destination. A junction
+// can be an ancestor even when the profile itself has not yet been created.
+std::string DirectoryError(const fs::path &path) {
+    auto prefix = path.root_path();
+    for (const auto &part : path.relative_path()) {
+        prefix /= part;
+        const DWORD attrs = GetFileAttributesW(prefix.c_str());
+        if (attrs == INVALID_FILE_ATTRIBUTES) {
+            const DWORD error = GetLastError();
+            if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+                return {}; // First launch: a missing suffix is expected.
+            return "profile_unavailable";
+        }
+        if (!(attrs & FILE_ATTRIBUTE_DIRECTORY))
+            return "profile_unavailable";
+        if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) {
+            // Cloud placeholders need not redirect names. Check the tag on the
+            // entry itself so dangling links are rejected too.
+            WIN32_FIND_DATAW entry{};
+            const HANDLE find = FindFirstFileW(prefix.c_str(), &entry);
+            if (find == INVALID_HANDLE_VALUE)
+                return "profile_unavailable";
+            FindClose(find);
+            if (IsReparseTagNameSurrogate(entry.dwReserved0))
+                return "profile_redirected";
+        }
+    }
+    return {};
+}
+
+std::string ProfileError(const fs::path &path) {
+    const auto error = DirectoryError(path);
+    if (!error.empty())
+        return error;
+
+    // A legacy Roaming profile may be a normal folder in the plugin's view
+    // but a junction in the packaged app's LocalCache view. Compare components
+    // so e.g. Roaming-old and a direct USERPROFILE path are not redirected.
+    const auto roaming = EnvironmentPath(L"APPDATA");
+    if (roaming.empty())
+        return {};
+    auto it = path.begin();
+    for (const auto &part : roaming) {
+        if (it == path.end() || !EqualPath(*it, part))
+            return {};
+        ++it;
+    }
+    const auto local = EnvironmentPath(L"LOCALAPPDATA");
+    if (local.empty())
+        return "profile_unavailable";
+    auto cache = local / L"Packages" / kPackageFamily / L"LocalCache" / L"Roaming";
+    for (; it != path.end(); ++it)
+        cache /= *it;
+    return DirectoryError(cache);
 }
 
 // The packaged ChatGPT app redirects %APPDATA% writes into
@@ -235,20 +291,9 @@ fs::path Roaming() {
 // Skydive's task database (<profile>\skydive\tasks\com.openai.skydive.<64 hex>\<64 hex>\primary.sqlite3)
 // longer than MAX_PATH (260), so the database can never be created and Skydive reports
 // "Couldn't load saved tasks" / voice stays unavailable. Keep new profiles under %USERPROFILE%.
-fs::path ProfileBase() {
-    wchar_t buf[32768];
-    DWORD n = GetEnvironmentVariableW(L"USERPROFILE", buf, static_cast<DWORD>(std::size(buf)));
-    if (n && n < std::size(buf)) {
-        const auto path = LocalPath(WCharToString(buf));
-        if (!path.empty())
-            return path;
-    }
-    return Roaming();
-}
-
 std::string NextDirectory(const json &profiles) {
-    const auto base = ProfileBase();
-    if (base.empty())
+    const auto base = EnvironmentPath(L"USERPROFILE");
+    if (base.empty() || !ProfileError(base).empty() || GetFileAttributesW(base.c_str()) == INVALID_FILE_ATTRIBUTES)
         return {};
     // Reserve directories of saved instances even before their first launch.
     for (size_t i = 2; i <= 9999; ++i) {
@@ -268,7 +313,7 @@ std::string NextDirectory(const json &profiles) {
             }
         }
         if (!reserved)
-            return WCharToString(candidate.c_str());
+            return ProfileError(candidate).empty() ? WCharToString(candidate.c_str()) : std::string{};
     }
     return {};
 }
@@ -286,14 +331,21 @@ json Inventory(const GhostApi &api) {
     for (const auto &t : owned.at("targets")) {
         const auto dir = DataDirectory(t);
         const auto home = t.at("env").value("CODEX_HOME", "");
-        auto folder = LocalPath(dir);
-        const bool isolated = folder.has_relative_path() && EqualPath(folder, LocalPath(home));
+        const auto folder = LocalPath(dir);
+        const auto homePath = LocalPath(home);
+        std::string error = "profile_mismatch";
+        if (folder.has_relative_path() && EqualPath(folder, homePath)) {
+            error = ProfileError(folder);
+            if (error.empty() && folder != homePath)
+                error = ProfileError(homePath);
+        }
         managed.push_back({{"targetId", t.at("targetId")},
                            {"name", t.at("name")},
                            {"dataDir", dir},
                            {"running", t.at("status") == "running"},
                            {"proxyNodeId", t.at("proxyNodeId")},
-                           {"isolated", isolated}});
+                           {"isolated", error.empty()},
+                           {"profileError", error}});
     }
     for (const auto &n : upstream.at("nodes")) {
         const auto id = n.at("id").get<std::string>();
@@ -349,6 +401,8 @@ json Change(const GhostApi &api, const json &req, const json &state, bool create
 
 json Dispatch(const GhostApi &api, const json &req) {
     const auto action = req.at("action").get<std::string>();
+    // Re-read the host and disk on each action: a previously safe directory
+    // can become a junction after the UI last refreshed.
     auto state = Inventory(api);
     if (!Ok(state) || action == "list")
         return state;
@@ -368,7 +422,7 @@ json Dispatch(const GhostApi &api, const json &req) {
             return api.Call(L"targets/remove", &body);
         if (action == "launch") {
             if (t.at("isolated") != true)
-                return Error("profile_mismatch");
+                return Error(t.at("profileError").get<std::string>());
             for (const auto &other : state.at("profiles"))
                 if (other.at("targetId") != t.at("targetId") &&
                     EqualPath(ComparablePath(LocalPath(other.at("dataDir"))),

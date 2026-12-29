@@ -4,9 +4,11 @@ let state, editing, busy = false, refreshTask;
 const errors = {
   missing_app: "请填写本机 ChatGPT.exe 的完整路径。",
   invalid_name: "请输入有效的实例名称。", duplicate_name: "此实例名称已被使用。",
-  directory_unavailable: "无法分配独立目录，请检查 APPDATA 及目录权限。",
+  directory_unavailable: "无法分配独立目录，请检查 USERPROFILE 是否为可访问的真实目录。",
   directory_changed: "建议目录已被占用。请关闭弹窗，刷新后重试。",
   profile_mismatch: "此实例的两个数据目录不一致，已阻止启动。",
+  profile_redirected: "数据路径经过目录联接或符号链接，已阻止启动。请保留原数据，改用真实目录或新建实例。",
+  profile_unavailable: "无法核实数据目录，已阻止启动。请检查路径及访问权限。",
   duplicate_data_dir: "另一个实例正在使用同一数据目录，请检查配置。",
   select_node: "请选择有效节点。", permission_denied: "请检查插件权限，并在 Ghost 中授权所选节点。",
   target_running: "实例正在运行，请先停止。", target_not_found: "实例已不存在，请刷新。",
@@ -62,11 +64,13 @@ function render() {
     const detail=element("p",nodeName(p.proxyNodeId)+"  ·  "+(p.dataDir.split(/[\\/]/).pop() || "目录异常"));
     detail.title=p.dataDir;
     info.append(element("strong",p.name),element("span",p.running?"运行中":"已停止",p.running?"badge live":"badge"),detail);
+    const warning=errors[p.profileError] || errors.profile_mismatch;
+    if (!p.isolated && !p.running) info.append(element("p",warning,"profile-warning"));
     identity.append(avatar,info);
     if (!p.running) {
       const start=button("启动",()=>launch([p]),"primary");
       start.disabled=busy || !p.isolated;
-      if (!p.isolated) start.title=errors.profile_mismatch;
+      if (!p.isolated) start.title=warning;
       actions.append(button("移除",()=>confirmAction(p,"remove"),"quiet"),button("编辑",()=>openEditor(p)),start);
     } else actions.append(button("停止",()=>confirmAction(p,"stop"),"danger"));
     row.append(identity,actions);
@@ -113,7 +117,7 @@ function openEditor(profile) {
   $("manual").hidden=!!profile || !!state.appPath;
   $("exe").required=!$("manual").hidden;
   $("exe").value=state.appPath;
-  $("dir").textContent=profile?.dataDir || state.suggested || "未能分配目录，请检查 APPDATA。";
+  $("dir").textContent=profile?.dataDir || state.suggested || errors.directory_unavailable;
   $("name").value=profile?.name ?? ("ChatGPT "+(state.suggested.match(/Account(\d+)$/)?.[1] || ""));
   const node=$("node");
   node.replaceChildren(new Option("请选择网络节点",""), new Option("直连","direct"));
