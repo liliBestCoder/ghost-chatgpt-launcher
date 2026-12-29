@@ -21,6 +21,7 @@ summary{cursor:pointer;overflow-wrap:anywhere}details p{margin-top:7px;font:12px
 .avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--brand);font-weight:700;font-size:16px;flex:none}
 .info strong{font-size:15px;overflow-wrap:anywhere}.info p{margin-top:4px;font-size:12px}.badge{font-size:11px;display:inline-flex;align-items:center;gap:5px;margin-left:9px;vertical-align:2px;color:var(--mute);white-space:nowrap}
 .badge:before{content:"";height:6px;width:6px;background:currentColor;border-radius:50%}.badge.live{color:var(--brand)}
+.profile-warning{color:var(--warn)}
 .actions{gap:7px;flex-wrap:wrap}.actions button{padding:6px 12px}.actions .quiet{color:var(--mute);background:transparent;border-color:transparent;padding:6px}
 #empty{text-align:center;padding:48px 16px}#empty p{margin:8px 0 22px}.stack{width:68px;height:55px;margin:0 auto 22px;position:relative}
 .stack i{position:absolute;left:11px;top:4px;border:1.5px solid var(--brand);width:46px;height:48px;border-radius:11px;background:var(--tint);color:var(--brand);font:26px/46px "Segoe UI";transform:rotate(-17deg) translateX(-8px);opacity:.4}
